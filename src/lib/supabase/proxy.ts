@@ -2,6 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { devAuthBypass, supabaseEnv } from "@/lib/env";
 
+/** The public demo: no sign-in and no Supabase at all (its data lives in the browser). */
+export function isDemo(pathname: string) {
+  return pathname === "/demo" || pathname.startsWith("/demo/");
+}
+
 /** Paths that signed-out visitors may open. */
 const PUBLIC_PATHS = ["/login", "/auth"];
 
@@ -14,7 +19,7 @@ function isPublic(pathname: string) {
  * sends signed-out users to /login (and signed-in users away from it).
  */
 export async function updateSession(request: NextRequest) {
-  if (devAuthBypass()) return NextResponse.next({ request });
+  if (devAuthBypass() || isDemo(request.nextUrl.pathname)) return NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
   const { url, anonKey } = supabaseEnv();

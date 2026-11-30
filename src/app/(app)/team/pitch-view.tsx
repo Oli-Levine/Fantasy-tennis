@@ -52,13 +52,13 @@ export function PitchSummary({
         <div className="flex shrink-0 items-center gap-2">{actions}</div>
       </div>
       <dl
-        className="mt-2 grid gap-x-2 border-t border-white/15 pt-2"
-        style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+        className="mt-2 grid grid-cols-[repeat(var(--stat-cols),minmax(0,1fr))] gap-x-2 border-t border-white/15 pt-2"
+        style={{ "--stat-cols": stats.length } as React.CSSProperties}
       >
         {stats.map((stat) => (
           <div key={stat.label} className="min-w-0">
             <dd className="truncate font-heading text-base leading-tight font-semibold tabular-nums">{stat.value}</dd>
-            <dt className="truncate text-[11px] text-white/70">{stat.label}</dt>
+            <dt className="truncate text-[11px] text-white/70 max-[359px]:text-[10px]">{stat.label}</dt>
           </div>
         ))}
       </dl>
@@ -202,7 +202,7 @@ function BenchStrip({ slot, onAddPlayer }: { slot: PitchSlot; onAddPlayer: () =>
                 {slot.data.lastPoints != null && <> · {slot.data.lastPoints} pts</>}
               </span>
             </span>
-            <span className="max-w-[7.5rem] shrink-0 text-right text-[11px] leading-snug text-white/70">
+            <span className="max-w-[7.5rem] shrink-0 text-right text-[11px] leading-snug text-white/70 max-[359px]:hidden">
               Comes on if a starter doesn&apos;t play
             </span>
           </>

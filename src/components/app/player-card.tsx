@@ -57,7 +57,7 @@ export function PlayerCard({
 }) {
   return (
     <Tappable onClick={onClick} label={`${player.name}: options`} className={cn("min-w-0", className)}>
-      <figure className="min-w-0">
+      <figure className="@container min-w-0">
         <div className="relative aspect-[5/4] overflow-hidden rounded-card bg-tile">
           {/* soft diagonal highlight, as in the reference */}
           <div aria-hidden="true" className="absolute -right-1/4 -bottom-1/2 size-[130%] rounded-full bg-white/45" />
@@ -88,7 +88,7 @@ export function PlayerCard({
           )}
 
           {player.tag && !player.unavailable && (
-            <span className="absolute bottom-2.5 left-2.5 rounded-lg bg-surface px-2 py-1 text-[10px] leading-none font-semibold tracking-wide text-muted-foreground uppercase shadow-soft">
+            <span className="absolute bottom-2.5 left-2.5 rounded-lg bg-surface px-2 py-1 text-[10px] leading-none font-semibold tracking-wide text-muted-foreground uppercase shadow-soft @max-[9rem]:top-9 @max-[9rem]:bottom-auto @max-[9rem]:left-2.5">
               {player.tag}
             </span>
           )}
@@ -99,7 +99,7 @@ export function PlayerCard({
             </span>
           )}
         </div>
-        <figcaption className="mt-2 flex items-baseline justify-between gap-2 px-1 text-sm">
+        <figcaption className="mt-2 flex items-baseline justify-between gap-2 px-1 text-sm @max-[9rem]:flex-col @max-[9rem]:gap-0">
           <span className="truncate font-medium">{shortName(player.name)}</span>
           <span className="shrink-0 text-muted-foreground tabular-nums">{formatPrice(player.price)}</span>
         </figcaption>
@@ -165,7 +165,7 @@ export function BenchCard({
   onClick?: () => void;
 }) {
   return (
-    <Tappable onClick={onClick} label={`${player.name}: options`}>
+    <Tappable onClick={onClick} label={`${player.name}: options`} className="@container">
       <div
         className={cn(
           "flex items-center gap-3 rounded-card border-2 border-dashed border-muted-strong bg-surface p-3",
@@ -188,16 +188,24 @@ export function BenchCard({
             {player.lastPoints != null && <> · {player.lastPoints} pts</>}
             {player.unavailable && <span className="font-semibold text-primary"> · Unavailable</span>}
           </div>
+          <BenchTag tag={player.tag} className="mt-1 hidden w-fit @max-[17rem]:block" />
         </div>
-        <span
-          className={cn(
-            "shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold uppercase",
-            player.tag ? "bg-success-soft text-success" : "bg-muted text-muted-foreground",
-          )}
-        >
-          {player.tag ?? "Bench"}
-        </span>
+        <BenchTag tag={player.tag} className="@max-[17rem]:hidden" />
       </div>
     </Tappable>
+  );
+}
+
+function BenchTag({ tag, className }: { tag?: string | null; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold uppercase",
+        tag ? "bg-success-soft text-success" : "bg-muted text-muted-foreground",
+        className,
+      )}
+    >
+      {tag ?? "Bench"}
+    </span>
   );
 }

@@ -36,12 +36,27 @@ import {
 import type { TeamData } from "@/lib/team-data";
 import { formatLondonDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { saveSquadAction } from "./actions";
+import { cancelChipAction, playChipAction, saveSquadAction } from "./actions";
 import { ChipsCard } from "./chips-card";
 import { CourtPitch, PitchSummary, type PitchSlot } from "./pitch-view";
 import { PlayerPool } from "./player-pool";
 import { PlayerSheet } from "./player-sheet";
 import { TransferPreview } from "./transfer-preview";
+
+/** Where saves and chip changes go. The real app uses its server actions; /demo passes local ones. */
+export type TeamActions = {
+  saveSquad: typeof saveSquadAction;
+  playChip: typeof playChipAction;
+  cancelChip: typeof cancelChipAction;
+  /** Reload the page's data after a successful write (default: refresh the server components). */
+  refresh?: () => void;
+};
+
+const SERVER_ACTIONS: TeamActions = {
+  saveSquad: saveSquadAction,
+  playChip: playChipAction,
+  cancelChip: cancelChipAction,
+};
 
 /** true: starters drawn on the court (pitch-view.tsx); false: the original card grid. */
 const PITCH_VIEW = true;
@@ -59,8 +74,10 @@ export function TeamBuilder({
   activeChip,
   chipsUsed,
   stats,
-}: TeamData & { teamName: string }) {
+  actions = SERVER_ACTIONS,
+}: TeamData & { teamName: string; actions?: TeamActions }) {
   const router = useRouter();
+  const refresh = actions.refresh ?? (() => router.refresh());
   const saved = useMemo(() => fromPicks(picks), [picks]);
   const [squad, setSquad] = useState<Squad>(saved);
   const [selected, setSelected] = useState<string | null>(null);
@@ -112,7 +129,7 @@ export function TeamBuilder({
       return;
     }
     startSaving(async () => {
-      const result = await saveSquadAction(toPicks(squad));
+      const result = await actions.saveSquad(toPicks(squad));
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -123,7 +140,7 @@ export function TeamBuilder({
         (nextGameweek ? `Team saved for gameweek ${nextGameweek.number}` : "Team saved") +
           (hit > 0 ? ` (−${hit} pts for transfers)` : ""),
       );
-      router.refresh();
+      refresh();
     });
   }
 
@@ -138,7 +155,7 @@ export function TeamBuilder({
       onClick={() => setSquad((s) => autoPick(s, players, budget, Math.random, maxPerClubTeam))}
     >
       <Shuffle />
-      Auto-pick
+      <span className="max-[359px]:sr-only">Auto-pick</span>
     </Button>
   );
   const headerStats = [
@@ -183,7 +200,7 @@ export function TeamBuilder({
                 onClick={() => setSquad(emptySquad())}
               >
                 <RotateCcw />
-                Clear
+                <span className="max-[359px]:sr-only">Clear</span>
               </Button>
             )}
           </>
@@ -261,6 +278,7 @@ export function TeamBuilder({
         chipsUsed={chipsUsed}
         gameweekNumber={nextGameweek?.number ?? null}
         isNewManager={isNewManager}
+        actions={actions}
       />
 
       <DeadlineNote

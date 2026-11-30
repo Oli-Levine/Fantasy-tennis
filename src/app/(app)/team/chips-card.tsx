@@ -17,7 +17,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { CHIPS, chipInfo } from "@/lib/chips";
 import type { Chip } from "@/lib/database.types";
 import { cn } from "@/lib/utils";
-import { cancelChipAction, playChipAction } from "./actions";
+import type { TeamActions } from "./team-builder";
 
 type Pending = { chip: Chip; mode: "play" | "cancel" } | null;
 
@@ -27,7 +27,9 @@ export function ChipsCard({
   chipsUsed,
   gameweekNumber,
   isNewManager,
+  actions,
 }: {
+  actions: TeamActions;
   activeChip: Chip | null;
   chipsUsed: { chip: Chip; gameweekNumber: number }[];
   gameweekNumber: number | null;
@@ -51,14 +53,15 @@ export function ChipsCard({
     if (!pending) return;
     startWorking(async () => {
       const result =
-        pending.mode === "play" ? await playChipAction(pending.chip) : await cancelChipAction(pending.chip);
+        pending.mode === "play" ? await actions.playChip(pending.chip) : await actions.cancelChip(pending.chip);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success(result.message);
       setPending(null);
-      router.refresh();
+      if (actions.refresh) actions.refresh();
+      else router.refresh();
     });
   }
 

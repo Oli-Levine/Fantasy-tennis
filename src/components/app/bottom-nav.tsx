@@ -22,9 +22,19 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Admins get Admin (Results lives inside it); team captains get Results. */
-export function BottomNav({ showAdmin = false, showResults = false }: { showAdmin?: boolean; showResults?: boolean }) {
-  const pathname = usePathname();
+/** Admins get Admin (Results lives inside it); team captains get Results. `basePath` = "/demo" in demo mode. */
+export function BottomNav({
+  showAdmin = false,
+  showResults = false,
+  basePath = "",
+}: {
+  showAdmin?: boolean;
+  showResults?: boolean;
+  basePath?: string;
+}) {
+  const fullPath = usePathname();
+  // Match against the app's own paths, so "/demo/team" highlights Team.
+  const pathname = basePath && fullPath.startsWith(basePath) ? fullPath.slice(basePath.length) || "/" : fullPath;
   const items = showAdmin ? [...ITEMS, ADMIN_ITEM] : showResults ? [...ITEMS, RESULTS_ITEM] : ITEMS;
 
   return (
@@ -39,7 +49,7 @@ export function BottomNav({ showAdmin = false, showResults = false }: { showAdmi
           return (
             <li key={href} className="flex flex-1">
               <Link
-                href={href}
+                href={href === "/" ? basePath || "/" : basePath + href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",

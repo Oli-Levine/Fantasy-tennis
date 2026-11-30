@@ -28,9 +28,13 @@ export function StatsHeader({
         </div>
       )}
       {title && <h2 className="mb-4 text-xl leading-tight break-words">{title}</h2>}
+      {/* One row of stats; 4 or more wrap to 2 columns on very narrow screens (e.g. a 280px embed). */}
       <dl
-        className="grid gap-x-2 gap-y-3"
-        style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+        className={cn(
+          "grid grid-cols-[repeat(var(--stat-cols),minmax(0,1fr))] gap-x-2 gap-y-3",
+          stats.length >= 4 && "max-[359px]:grid-cols-2",
+        )}
+        style={{ "--stat-cols": stats.length } as React.CSSProperties}
       >
         {stats.map((stat) => (
           <div key={stat.label} className="min-w-0">

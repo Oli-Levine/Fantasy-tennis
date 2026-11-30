@@ -9,7 +9,10 @@ const OUT_DIR = process.env.OUT_DIR ?? "screenshots";
 const PAGES = [
   "/login", "/", "/team", "/league", "/league/u3", "/rules", "/admin",
   "/admin/players", "/admin/players/import", "/admin/rules", "/admin/gameweeks", "/results", "/admin/users",
+  "/demo", "/demo/team", "/demo/league", "/demo/league/priya", "/demo/rules",
 ];
+// The public demo is embedded in iframes, so it must also work at 280px wide.
+const NARROW_PAGES = ["/demo", "/demo/team", "/demo/league", "/demo/league/you?gw=2", "/demo/rules"];
 
 await mkdir(OUT_DIR, { recursive: true });
 const browser = await chromium.launch({
@@ -21,10 +24,15 @@ const context = await browser.newContext({
   isMobile: true,
   hasTouch: true,
 });
-const page = await context.newPage();
+const narrow = await browser.newContext({ viewport: { width: 280, height: 600 }, deviceScaleFactor: 2 });
 
 let problems = 0;
-for (const path of PAGES) {
+const shots = [
+  ...PAGES.map((path) => ({ path, page: context, suffix: "" })),
+  ...NARROW_PAGES.map((path) => ({ path, page: narrow, suffix: "-280" })),
+];
+for (const { path, page: ctx, suffix } of shots) {
+  const page = ctx.pages()[0] ?? (await ctx.newPage());
   await page.goto(BASE_URL + path, { waitUntil: "networkidle" });
   await page.waitForTimeout(400);
   const overflow = await page.evaluate(
@@ -34,7 +42,8 @@ for (const path of PAGES) {
     problems++;
     console.warn(`⚠ ${path}: ${overflow}px horizontal overflow`);
   }
-  const file = `${OUT_DIR}/${path === "/" ? "home" : path.slice(1).replaceAll("/", "-")}.png`;
+  const name = path === "/" ? "home" : path.slice(1).replace(/[/?=]/g, "-");
+  const file = `${OUT_DIR}/${name}${suffix}.png`;
   await page.screenshot({ path: file, fullPage: true });
   console.log(`✓ ${path} → ${file}`);
 }
