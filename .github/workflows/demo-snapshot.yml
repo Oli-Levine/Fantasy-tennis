@@ -1,0 +1,95 @@
+# Freezes the live league into the public demo at /demo (shown in the portfolio).
+#
+# Exports players, scoring rules, settings, managers' team names and their
+# locked/published gameweeks (scripts/demo-snapshot/export.sql) plus the player
+# photos, and commits them as src/lib/demo/snapshot.json and
+# public/demo/players/*.jpg. Vercel then redeploys with the new snapshot.
+#
+# Run it again any time to refresh the snapshot: Actions tab → "Demo snapshot"
+# → Run workflow (on main). Nothing private is exported: no emails, no join
+# code, no account ids, no squads that aren't locked yet.
+#
+# Uses the same repository secrets as supabase-keepalive-backup.yml:
+#   SUPABASE_DB_URL  Session pooler connection string, with the database password
+#   SUPABASE_URL     Project URL (for the public player-photos bucket)
+
+name: Demo snapshot
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - .github/workflows/demo-snapshot.yml
+      - scripts/demo-snapshot/**
+
+permissions:
+  contents: write # commits the snapshot back to the branch it ran on
+
+concurrency:
+  group: demo-snapshot-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  snapshot:
+    name: Export the league for the demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      PGCONNECT_TIMEOUT: "30"
+      SNAPSHOT: src/lib/demo/snapshot.json
+      PHOTOS: public/demo/players
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets are set
+        run: |
+          missing=0
+          for name in SUPABASE_DB_URL SUPABASE_URL; do
+            if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Install the Postgres client
+        run: sudo apt-get install -y -qq postgresql-client > /dev/null
+
+      - name: Export the league (read-only)
+        run: |
+          psql "$SUPABASE_DB_URL" --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 \
+            --command "set default_transaction_read_only = on" \
+            --file scripts/demo-snapshot/export.sql > raw.json
+          jq -e '.players | length > 0' raw.json > /dev/null || { echo "::error::Export has no players"; exit 1; }
+
+      - name: Download the player photos
+        run: |
+          rm -rf "$PHOTOS" && mkdir -p "$PHOTOS"
+          base="${SUPABASE_URL%/}"
+          jq -r '.players[] | select(.photoPath != null) | [.key, .photoPath] | @tsv' raw.json |
+            while IFS=$'\t' read -r key path; do
+              curl --fail --silent --show-error --max-time 30 --output "$PHOTOS/$key.jpg" \
+                "$base/storage/v1/object/public/player-photos/$path" \
+                || { echo "::warning::No photo for $key"; rm -f "$PHOTOS/$key.jpg"; }
+            done
+          # Point each player at their downloaded photo; no photo = initials in the app.
+          have=$(find "$PHOTOS" -name '*.jpg' -printf '%f\n' | sed 's/\.jpg$//' | jq -R . | jq -sc .)
+          jq --argjson have "$have" \
+            '.players |= map(.photoPath = (if (.key as $k | $have | index($k)) != null then "/demo/players/\(.key).jpg" else null end))' \
+            raw.json > "$SNAPSHOT"
+          rm raw.json
+          jq '{takenAt, players: (.players | length), photos: ([.players[] | select(.photoPath)] | length),
+               managers: (.managers | length), gameweeks: [.gameweeks[] | "GW\(.number) \(.status)"]}' "$SNAPSHOT"
+
+      - name: Commit the snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$SNAPSHOT" "$PHOTOS"
+          if git diff --cached --quiet; then echo "Snapshot unchanged"; exit 0; fi
+          git commit -m "Demo: snapshot of the live league ($(jq -r .takenAt "$SNAPSHOT"))"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
