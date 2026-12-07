@@ -50,6 +50,8 @@ export function validatePlayer(input: {
 /** Public URL of a photo in Supabase Storage. */
 export function playerPhotoUrl(path: string | null | undefined): string | null {
   if (!path) return null;
+  // Photos bundled with the site (the /demo snapshot) are already a URL path.
+  if (path.startsWith("/")) return path;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
   if (!base) return null;
   return `${base}/storage/v1/object/public/${PHOTO_BUCKET}/${path}`;

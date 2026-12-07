@@ -12,7 +12,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { DEMO_MANAGERS, DEMO_TAKEN_AT, DEMO_USER_ID } from "@/lib/demo/seed";
+import { formatLondonDateTime } from "@/lib/time";
 import { useDemo } from "./demo-store";
+
+const takenOn = formatLondonDateTime(new Date(DEMO_TAKEN_AT)).split(",")[0];
+const playingAs = DEMO_MANAGERS.find((m) => m.userId === DEMO_USER_ID)?.teamName;
 
 /** The app's top bar, with a "Demo mode" badge in place of the account menu. */
 export function DemoHeader() {
@@ -39,8 +44,9 @@ export function DemoHeader() {
             <DropdownMenuLabel className="space-y-1">
               <div className="font-heading font-semibold">You&apos;re in demo mode</div>
               <div className="text-xs leading-snug font-normal text-muted-foreground">
-                Players, teams and scores are made up. Your changes stay in this browser tab and are never sent
-                anywhere.
+                A frozen copy of the real league on {takenOn}
+                {playingAs ? <>, played as the leaders, {playingAs}</> : null}. Your changes stay in this browser tab
+                and are never sent anywhere.
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

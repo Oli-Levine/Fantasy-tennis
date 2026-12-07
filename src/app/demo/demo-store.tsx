@@ -11,7 +11,7 @@ import { cancelDemoChip, parseDemoState, playDemoChip, saveDemoSquad, type DemoS
  * anywhere. Storage can be blocked (private mode, third-party iframes), so every
  * access is wrapped and the demo still works without it.
  */
-const STORAGE_KEY = "uob-tennis-demo-v1";
+const STORAGE_KEY = "uob-tennis-demo-v2";
 
 type Store = {
   get: () => DemoState;

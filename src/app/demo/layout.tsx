@@ -5,11 +5,11 @@ import { DemoProvider } from "./demo-store";
 
 export const metadata: Metadata = {
   title: { default: "Demo", template: "%s · Demo · UOB Tennis Fantasy" },
-  description: "Try UOB Tennis Fantasy with made-up players and teams. No sign-in needed.",
+  description: "Try UOB Tennis Fantasy with a frozen copy of the real league. No sign-in needed.",
 };
 
 /**
- * Public demo: no sign-in, no Supabase. The proxy lets /demo through without a
+ * Public demo: a frozen snapshot of the league (src/lib/demo/snapshot.json), no sign-in, no Supabase. The proxy lets /demo through without a
  * session and next.config.ts allows it to be embedded in an iframe.
  */
 export default function DemoLayout({ children }: LayoutProps<"/demo">) {

@@ -80,7 +80,7 @@ jobs:
           have=$(find "$PHOTOS" -name '*.jpg' -printf '%f\n' | sed 's/\.jpg$//' | jq -R . | jq -sc .)
           jq --argjson have "$have" \
             '.players |= map(.photoPath = (if (.key as $k | $have | index($k)) != null then "/demo/players/\(.key).jpg" else null end))' \
-            raw.json > "$SNAPSHOT"
+            --compact-output raw.json > "$SNAPSHOT"
           rm raw.json
           jq '{takenAt, players: (.players | length), photos: ([.players[] | select(.photoPath)] | length),
                managers: (.managers | length), gameweeks: [.gameweeks[] | "GW\(.number) \(.status)"]}' "$SNAPSHOT"

@@ -1,5 +1,5 @@
 /**
- * The demo's game logic as pure functions over the fake seed plus the
+ * The demo's game logic as pure functions over the frozen league snapshot plus the
  * visitor's local state (their squad and chip). These mirror what the
  * database functions do for real managers (save_squad, play_chip,
  * cancel_chip), so the demo behaves like the real app.
@@ -23,13 +23,22 @@ import {
   type SavedPick,
 } from "@/lib/squad";
 import type { PlayerStats, TeamData } from "@/lib/team-data";
-import { DEMO_MANAGERS, DEMO_PLAYERS, DEMO_RULES, DEMO_SETTINGS, DEMO_USER_ID, type DemoSeed } from "./seed";
+import {
+  DEMO_MANAGERS,
+  DEMO_PLAYERS,
+  DEMO_RULES,
+  DEMO_SETTINGS,
+  DEMO_USER_ID,
+  demoBaseline,
+  type DemoSeed,
+} from "./seed";
 
 /** What the visitor can change. Kept in the browser only. */
 export type DemoState = { picks: SavedPick[]; activeChip: Chip | null };
 
 const playersById = new Map(DEMO_PLAYERS.map((p) => [p.id, p]));
 const published = (seed: DemoSeed) => seed.gameweeks.filter((g) => g.status === "published");
+const locked = (seed: DemoSeed) => seed.gameweeks.filter((g) => g.status !== "open");
 const nextGameweek = (seed: DemoSeed) => seed.gameweeks.find((g) => g.status === "open")!;
 
 /** Every published gameweek scored by the real scoring engine. */
@@ -61,7 +70,7 @@ function playerStats(seed: DemoSeed): Record<string, PlayerStats> {
 
 /** Chips the visitor's demo team played in past gameweeks. */
 function pastChips(seed: DemoSeed) {
-  return published(seed).flatMap((g) => {
+  return locked(seed).flatMap((g) => {
     const chip = g.entries[DEMO_USER_ID]?.chip;
     return chip ? [{ chip, gameweekNumber: g.number }] : [];
   });
@@ -69,7 +78,7 @@ function pastChips(seed: DemoSeed) {
 
 export function demoTeamData(seed: DemoSeed, state: DemoState): TeamData {
   const next = nextGameweek(seed);
-  const baseline = published(seed).at(-1)?.entries[DEMO_USER_ID];
+  const baseline = demoBaseline(seed);
   return {
     players: DEMO_PLAYERS,
     picks: state.picks,
@@ -119,14 +128,14 @@ export function demoLeagueTeam(seed: DemoSeed, userId: string, requestedGameweek
   const manager = DEMO_MANAGERS.find((m) => m.userId === userId);
   if (!manager) return null;
   const scored = scoreDemo(seed);
-  const entries: EntryView[] = scored
-    .filter((s) => s.gameweek.entries[userId])
-    .map(({ gameweek }): EntryView => {
-      const e = gameweek.entries[userId];
+  const entries: EntryView[] = locked(seed)
+    .filter((g) => g.entries[userId])
+    .map((g): EntryView => {
+      const e = g.entries[userId];
       return {
-        gameweekId: gameweek.id,
-        number: gameweek.number,
-        status: "published",
+        gameweekId: g.id,
+        number: g.number,
+        status: g.status === "published" ? "published" : "locked",
         chip: e.chip,
         transfersMade: e.transfersMade,
         transferHit: e.transferHit,
@@ -134,15 +143,16 @@ export function demoLeagueTeam(seed: DemoSeed, userId: string, requestedGameweek
     })
     .reverse();
   const selected = entries.find((e) => e.gameweekId === requestedGameweek) ?? entries[0] ?? null;
-  const week = scored.find((s) => s.gameweek.id === selected?.gameweekId);
+  const week = seed.gameweeks.find((g) => g.id === selected?.gameweekId);
+  const score = scored.find((s) => s.gameweek.id === selected?.gameweekId)?.entries[userId] ?? null;
   return {
     teamName: manager.teamName,
     displayName: manager.displayName,
     entries,
     selected,
-    picks: week?.gameweek.entries[userId].picks ?? [],
+    picks: week?.entries[userId]?.picks ?? [],
     players: playersById,
-    score: week?.entries[userId] ?? null,
+    score,
   };
 }
 
